@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📺</text></svg>" />
+
+  <!-- ═══════════════════════ SEO ═══════════════════════ -->
+  <title>scrcpy Command Generator — Visual Android Mirror Command Builder</title>
+  <meta name="description" content="Free visual scrcpy command generator. Build Android screen mirroring commands with a beautiful UI — configure video, audio, recording, input, device, and camera options, then copy instantly." />
+  <meta name="keywords" content="scrcpy, scrcpy command generator, scrcpy builder, android screen mirror, adb screen mirror, scrcpy options, scrcpy flags, android mirror, wireless android mirror, scrcpy gui" />
+  <meta name="author" content="scrcpy Command Generator" />
+  <meta name="robots" content="index, follow" />
+
+  <link rel="canonical" href="https://bohdan-ios.github.io/scrcpy-command-generator/" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://bohdan-ios.github.io/scrcpy-command-generator/" />
+  <meta property="og:title" content="scrcpy Command Generator — Visual Android Mirror Command Builder" />
+  <meta property="og:description" content="Build perfect scrcpy commands visually. Configure video, audio, recording, input, and device options — no manual flag-hunting required." />
+  <meta property="og:image" content="https://bohdan-ios.github.io/scrcpy-command-generator/og-image.png" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="scrcpy Command Generator" />
+  <meta name="twitter:description" content="Visual builder for scrcpy. Configure all options with a beautiful dark UI and copy the command instantly." />
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "scrcpy Command Generator",
+    "description": "Visual builder for scrcpy command-line tool. Generate Android screen mirroring commands with ease.",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "url": "https://bohdan-ios.github.io/scrcpy-command-generator/",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "featureList": ["Visual command builder", "100+ options", "LocalStorage persistence", "One-click copy"]
+  }
+  </script>
+
+  <!-- Tailwind CDN (Play CDN — fine for single-file static tools) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* ── CSS custom properties ── */
+    :root {
+      --bg:        #07080f;
+      --s1:        #0d0e1a;
+      --s2:        #121325;
+      --s3:        #181930;
+      --bd:        rgba(255,255,255,0.07);
+      --bd-hover:  rgba(139,92,246,0.35);
+      --acc:       #8b5cf6;
+      --acc2:      #3b82f6;
+      --text:      #e8eaf6;
+      --muted:     #7b80a0;
+      --dim:       #454760;
+      --green:     #4ade80;
+      --red:       #f87171;
+      --yellow:    #fbbf24;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
+    body { min-height: 100vh; padding-bottom: 170px; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--s3); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--acc); }
+
+    /* ── Toggle switch ── */
+    .toggle { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+    .toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .track {
+      width: 42px; height: 24px;
+      background: var(--s3); border: 1px solid var(--bd);
+      border-radius: 12px; position: relative;
+      transition: background .2s, border-color .2s;
+    }
+    .thumb {
+      position: absolute; top: 3px; left: 3px;
+      width: 16px; height: 16px;
+      background: var(--muted); border-radius: 50%;
+      transition: transform .2s, background .2s;
+    }
+    .toggle input:checked ~ .track { background: var(--acc); border-color: var(--acc); }
+    .toggle input:checked ~ .track .thumb { transform: translateX(18px); background: #fff; }
+    .toggle input:focus-visible ~ .track { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+    /* ── Segmented buttons ── */
+    .segs {
+      display: flex; gap: 2px;
+      background: var(--s2); border: 1px solid var(--bd);
+      border-radius: 7px; padding: 3px;
+    }
+    .seg {
+      padding: 3px 9px; border-radius: 5px; border: none;
+      background: transparent; color: var(--muted);
+      font-size: 12px; cursor: pointer;
+      transition: all .15s; white-space: nowrap;
+    }
+    .seg:hover { color: var(--text); background: var(--s3); }
+    .seg.on { background: var(--acc); color: #fff; }
+
+    /* ── Text / number inputs ── */
+    .inp {
+      background: var(--s2); border: 1px solid var(--bd);
+      color: var(--text); border-radius: 7px;
+      padding: 5px 10px; font-size: 13px; outline: none;
+      transition: border-color .2s; width: 160px;
+    }
+    .inp:focus { border-color: var(--acc); }
+    .inp::placeholder { color: var(--dim); }
+    .inp-sm { width: 90px; }
+    .inp-lg { width: 210px; }
+
+    /* ── Select ── */
+    .sel {
+      background: var(--s2); border: 1px solid var(--bd);
+      color: var(--text); border-radius: 7px;
+      padding: 5px 28px 5px 10px; font-size: 13px; outline: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%237b80a0' d='M6 8 1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      cursor: pointer; transition: border-color .2s;
+    }
+    .sel:focus { border-color: var(--acc); }
+    .sel option { background: var(--s2); color: var(--text); }
+
+    /* ── Section card ── */
+    .card {
+      background: var(--s1); border: 1px solid var(--bd);
+      border-radius: 12px; overflow: hidden;
+      transition: border-color .2s;
+    }
+    .card.has-active { border-color: rgba(139,92,246,.22); }
+
+    .card-head {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 18px; cursor: pointer; user-select: none;
+      transition: background .15s;
+    }
+    .card-head:hover { background: var(--s2); }
+
+    .chevron {
+      width: 16px; height: 16px; flex-shrink: 0;
+      color: var(--dim); transition: transform .25s;
+    }
+    .chevron.open { transform: rotate(180deg); }
+
+    /* ── Option row ── */
+    .opt {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center; gap: 16px;
+      padding: 10px 18px;
+      border-top: 1px solid var(--bd);
+      transition: background .1s;
+    }
+    .opt:hover { background: var(--s2); }
+    .opt.lit { background: rgba(139,92,246,.04); }
+
+    .opt-name { font-size: 13px; font-weight: 500; color: var(--text); }
+    .opt-flag { font-size: 11px; color: var(--acc); font-family: 'SF Mono', 'Fira Code', Consolas, monospace; margin-left: 5px; }
+    .opt-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+
+    /* ── Active badge ── */
+    .badge {
+      font-size: 11px; font-weight: 600;
+      background: rgba(139,92,246,.18); color: var(--acc);
+      border-radius: 10px; padding: 1px 7px;
+    }
+
+    /* ── Preset chips ── */
+    .preset {
+      background: var(--s1); border: 1px solid var(--bd);
+      border-radius: 10px; padding: 9px 14px; cursor: pointer;
+      transition: all .15s; text-align: left;
+    }
+    .preset:hover { border-color: var(--acc); background: var(--s2); }
+    .preset.on { border-color: var(--acc); background: rgba(139,92,246,.12); }
+
+    /* ── Command bar ── */
+    #cmdbar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(7,8,15,.96);
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      border-top: 1px solid var(--bd);
+      padding: 12px 16px;
+    }
+
+    #cmd-code {
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
+      font-size: 13px; line-height: 1.7; word-break: break-all;
+    }
+    .tok-bin  { color: #60a5fa; font-weight: 600; }
+    .tok-flag { color: #a78bfa; }
+    .tok-eq   { color: #a78bfa; }
+    .tok-val  { color: #4ade80; }
+    .tok-cont { color: var(--dim); }
+
+    /* ── Buttons ── */
+    .btn-copy {
+      background: var(--acc); color: #fff; border: none;
+      border-radius: 7px; padding: 8px 20px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all .15s; white-space: nowrap;
+    }
+    .btn-copy:hover { background: #7c3aed; transform: translateY(-1px); }
+    .btn-copy.ok { background: #16a34a; }
+
+    .btn-ghost {
+      background: transparent; color: var(--muted);
+      border: 1px solid var(--bd); border-radius: 7px;
+      padding: 8px 14px; font-size: 13px; cursor: pointer;
+      transition: all .15s; white-space: nowrap;
+    }
+    .btn-ghost:hover { border-color: var(--red); color: var(--red); }
+
+    /* ── Gradient text ── */
+    .grad { background: linear-gradient(135deg,#a78bfa,#60a5fa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+    /* ── Hero glow ── */
+    .glow-bg { background: radial-gradient(ellipse at 50% -20%, rgba(139,92,246,.12) 0%, transparent 65%); }
+
+    /* ── Advanced toggle link ── */
+    .adv-link {
+      display: block; text-align: center;
+      padding: 8px 18px; font-size: 12px; color: var(--dim);
+      border-top: 1px solid var(--bd); cursor: pointer;
+      transition: color .15s;
+    }
+    .adv-link:hover { color: var(--acc); }
+
+    /* ── Wrap & prompt ── */
+    .term-wrap { background: #040508; border: 1px solid var(--bd); border-radius: 8px; padding: 10px 14px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+    /* ── Conflict warning pill ── */
+    .warn-pill {
+      display: flex; align-items: flex-start; gap: 6px;
+      background: rgba(251,191,36,.08);
+      border: 1px solid rgba(251,191,36,.25);
+      border-radius: 7px; padding: 5px 10px;
+      font-size: 11.5px; color: #fbbf24; line-height: 1.4;
+      max-width: 100%;
+    }
+    .warn-pill .wi { flex-shrink: 0; margin-top: 1px; }
+
+    /* ── Responsive ── */
+    @media (max-width:640px) {
+      .inp { width: 130px; }
+      .inp-sm { width: 75px; }
+      .inp-lg { width: 160px; }
+      .seg { padding: 3px 6px; font-size: 11px; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ════════════════════ HEADER ════════════════════ -->
+  <header class="glow-bg" style="background: var(--s1); border-bottom: 1px solid var(--bd);">
+    <div class="max-w-4xl mx-auto px-4 py-8">
+      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <h1 class="text-3xl font-extrabold tracking-tight leading-tight">
+            <span class="grad">scrcpy</span>
+            <span style="color:var(--text)"> command generator</span>
+          </h1>
+          <p style="color:var(--muted);" class="mt-2 text-sm max-w-xl leading-relaxed">
+            Build Android screen-mirroring commands visually.<br>
+            Configure every option, then copy your perfect <code style="color:var(--acc);font-size:12px">scrcpy</code> command in one click.
+          </p>
+          <div class="flex flex-wrap items-center gap-2 mt-3">
+            <a href="https://github.com/Genymobile/scrcpy" target="_blank" rel="noopener noreferrer"
+               style="background:var(--s2);color:var(--muted);border:1px solid var(--bd);border-radius:20px;text-decoration:none;font-size:11px;padding:3px 10px;transition:all .15s;"
+               onmouseover="this.style.borderColor='var(--acc)'" onmouseout="this.style.borderColor='var(--bd)'">
+              ↗ scrcpy on GitHub
+            </a>
+            <span style="font-size:11px;color:var(--dim);background:var(--s2);border:1px solid var(--bd);border-radius:20px;padding:3px 10px;">Supports scrcpy v3.x</span>
+            <span style="font-size:11px;color:var(--dim);background:var(--s2);border:1px solid var(--bd);border-radius:20px;padding:3px 10px;">70+ options</span>
+            <a href="https://bohdan-ios.github.io/" target="_blank" rel="noopener noreferrer"
+               style="background:var(--s2);color:var(--muted);border:1px solid var(--bd);border-radius:20px;text-decoration:none;font-size:11px;padding:3px 10px;transition:all .15s;"
+               onmouseover="this.style.borderColor='var(--acc)';this.style.color='var(--text)'" onmouseout="this.style.borderColor='var(--bd)';this.style.color='var(--muted)'">
+              ❤️ by Bohdan
+            </a>
+          </div>
+        </div>
+        <!-- Wrap toggle -->
+        <div class="flex items-center gap-2 shrink-0 pt-1">
+          <label class="toggle" title="Wrap command with backslash continuations">
+            <input type="checkbox" id="wrap-chk" onchange="renderCmd()" />
+            <div class="track"><div class="thumb"></div></div>
+          </label>
+          <span style="font-size:12px;color:var(--muted);">Wrap lines</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ════════════════════ MAIN ════════════════════ -->
+  <main class="max-w-4xl mx-auto px-4 py-6 space-y-5" id="app">
+
+    <!-- Presets -->
+    <div>
+      <h2 style="font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--dim);text-transform:uppercase;" class="mb-3">Quick Presets</h2>
+      <div id="presets" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+    </div>
+
+    <!-- Option sections -->
+    <div id="sections" class="space-y-3"></div>
+
+  </main>
+
+  <!-- ════════════════════ COMMAND BAR ════════════════════ -->
+  <div id="cmdbar">
+    <div class="max-w-4xl mx-auto">
+      <!-- Conflict warnings -->
+      <div id="conflicts" style="display:none;margin-bottom:8px;" class="flex flex-wrap gap-2"></div>
+      <div class="flex items-start gap-3">
+      <!-- Terminal -->
+      <div class="flex-1 min-w-0 term-wrap">
+        <div class="flex items-center gap-2 mb-2">
+          <div class="dot" style="background:#ef4444"></div>
+          <div class="dot" style="background:#f59e0b"></div>
+          <div class="dot" style="background:#22c55e"></div>
+          <span style="font-size:11px;color:var(--dim);margin-left:4px;">terminal</span>
+          <span id="cmd-chars" style="margin-left:auto;font-size:11px;color:var(--dim);"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <pre id="cmd-code" style="margin:0;white-space:pre-wrap;"><span class="tok-bin">scrcpy</span></pre>
+        </div>
+      </div>
+      <!-- Actions -->
+      <div class="flex flex-col gap-2 shrink-0 pt-1">
+        <button class="btn-copy" onclick="copyCmd()" id="copybtn">Copy</button>
+        <button class="btn-ghost" onclick="resetAll()">Reset</button>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════ SCRIPT ════════════════════ -->
+  <script>
+  // ══════════════════════════════════════════════════════
+  //  DATA MODEL
+  // ══════════════════════════════════════════════════════
+
+  const SECTIONS = [
+    {
+      id: 'connection', icon: '🔗', title: 'Connection',
+      desc: 'Device selection and network settings', open: true,
+      options: [
+        { id:'serial',            flag:'--serial',            short:'-s', type:'text',   label:'Device Serial',     ph:'emulator-5554 or 192.168.1.1',  desc:'Select device by serial number or IP:port' },
+        { id:'select-usb',        flag:'--select-usb',        short:'-d', type:'flag',   label:'USB Only',          desc:'Select the single USB-connected device' },
+        { id:'select-tcpip',      flag:'--select-tcpip',      short:'-e', type:'flag',   label:'TCP/IP Only',       desc:'Select the single TCP/IP-connected device' },
+        { id:'tcpip',             flag:'--tcpip',                          type:'text',   label:'TCP/IP Address',    ph:'192.168.1.100 or 192.168.1.100:5555', desc:'Configure and connect over Wi-Fi automatically', cls:'inp-lg' },
+        { id:'tunnel-host',       flag:'--tunnel-host',                    type:'text',   label:'Tunnel Host',       ph:'hostname', desc:'Remote ADB server host for SSH tunnel', adv:true },
+        { id:'tunnel-port',       flag:'--tunnel-port',                    type:'number', label:'Tunnel Port',       ph:'27183',    desc:'ADB tunnel port', cls:'inp-sm', adv:true },
+        { id:'force-adb-forward', flag:'--force-adb-forward',              type:'flag',   label:'Force ADB Forward', desc:'Use adb forward instead of reverse tunnel', adv:true },
+      ]
+    },
+    {
+      id: 'video', icon: '🎬', title: 'Video',
+      desc: 'Resolution, codec, orientation, and source options', open: true,
+      options: [
+        { id:'max-size',            flag:'--max-size',            short:'-m', type:'number',    label:'Max Resolution',     ph:'1920',  unit:'px', desc:'Limit width/height (preserves aspect ratio)', cls:'inp-sm' },
+        { id:'video-bit-rate',      flag:'--video-bit-rate',      short:'-b', type:'text',      label:'Video Bit Rate',     ph:'8M',               desc:'Encoding bit rate (e.g. 2M, 8M, 20M)', cls:'inp-sm' },
+        { id:'max-fps',             flag:'--max-fps',                         type:'number',    label:'Max FPS',            ph:'60',               desc:'Limit capture frame rate', cls:'inp-sm' },
+        { id:'video-codec',         flag:'--video-codec',                     type:'seg',       label:'Video Codec',        opts:['','h264','h265','av1'],      lbls:['Default','H.264','H.265','AV1'],       desc:'Video encoding codec' },
+        { id:'video-source',        flag:'--video-source',                    type:'seg',       label:'Video Source',       opts:['','display','camera'],       lbls:['Default','Display','Camera'],         desc:'Source for video capture' },
+        { id:'orientation',         flag:'--orientation',                     type:'select',    label:'Orientation',        opts:['','0','90','180','270','flip0','flip90','flip180','flip270'], lbls:['Default','0°','90°','180°','270°','Flip 0°','Flip 90°','Flip 180°','Flip 270°'], desc:'Client-side display orientation' },
+        { id:'display-id',          flag:'--display-id',                      type:'number',    label:'Display ID',         ph:'0',                desc:'Select display (multi-display devices)', cls:'inp-sm' },
+        { id:'crop',                flag:'--crop',                            type:'text',      label:'Crop',               ph:'1920:1080:0:0',     desc:'Crop screen region (width:height:x:y)', cls:'inp-lg' },
+        { id:'video-encoder',       flag:'--video-encoder',                   type:'text',      label:'Video Encoder',      ph:'OMX.qcom...',       desc:'Specific encoder (see --list-encoders)', adv:true },
+        { id:'capture-orientation', flag:'--capture-orientation',             type:'select',    label:'Capture Orient.',    opts:['','0','90','180','270','@0','@90','@180','@270'], lbls:['Default','0°','90°','180°','270°','Locked 0°','Locked 90°','Locked 180°','Locked 270°'], desc:'Orientation at device level', adv:true },
+        { id:'angle',               flag:'--angle',                           type:'number',    label:'Rotation Angle',     ph:'0',      unit:'°',  desc:'Rotate video by a custom angle', cls:'inp-sm', adv:true },
+        { id:'video-buffer',        flag:'--video-buffer',                    type:'number',    label:'Video Buffer',       ph:'0',      unit:'ms', desc:'Add latency buffer for smoother playback', cls:'inp-sm', adv:true },
+        { id:'print-fps',           flag:'--print-fps',                       type:'flag',      label:'Print FPS',          desc:'Print actual frame rate to console', adv:true },
+        { id:'no-downsize-on-error',flag:'--no-downsize-on-error',            type:'flag',      label:'No Downsize on Error',desc:'Disable automatic retry at lower resolution', adv:true },
+        { id:'no-video-playback',   flag:'--no-video-playback',               type:'flag',      label:'No Video Playback',  desc:'Forward video without local playback window', adv:true },
+        { id:'no-video',            flag:'--no-video',                        type:'flag',      label:'Disable Video',      desc:'Disable video forwarding entirely', adv:true },
+        { id:'v4l2-sink',           flag:'--v4l2-sink',                       type:'text',      label:'V4L2 Sink',          ph:'/dev/video0',       desc:'Send to V4L2 loopback device (Linux only)', adv:true },
+        { id:'v4l2-buffer',         flag:'--v4l2-buffer',                     type:'number',    label:'V4L2 Buffer',        ph:'0',      unit:'ms', desc:'Buffering for V4L2 sink', cls:'inp-sm', adv:true },
+      ]
+    },
+    {
+      id: 'audio', icon: '🔊', title: 'Audio',
+      desc: 'Audio source, codec, and buffering', open: false,
+      options: [
+        { id:'no-audio',            flag:'--no-audio',                        type:'flag',   label:'Disable Audio',      desc:'Disable audio forwarding entirely' },
+        { id:'audio-source',        flag:'--audio-source',                    type:'select', label:'Audio Source',       opts:['','output','playback','mic','mic-unprocessed','voice-call','voice-call-uplink','voice-call-downlink'], lbls:['Default','Output (all)','Playback','Microphone','Mic (raw)','Voice Call','Voice Call ↑','Voice Call ↓'], desc:'Select audio source from device' },
+        { id:'audio-dup',           flag:'--audio-dup',                       type:'flag',   label:'Audio Duplication',  desc:'Keep audio playing on device while mirroring (Android 13+, needs playback source)' },
+        { id:'audio-codec',         flag:'--audio-codec',                     type:'select', label:'Audio Codec',        opts:['','opus','aac','flac','raw'], lbls:['Default (Opus)','Opus','AAC','FLAC','Raw PCM'], desc:'Audio encoding codec' },
+        { id:'audio-bit-rate',      flag:'--audio-bit-rate',                  type:'text',   label:'Audio Bit Rate',     ph:'128K',  desc:'Audio encoding bit rate (e.g. 64K, 128K)', cls:'inp-sm' },
+        { id:'audio-buffer',        flag:'--audio-buffer',                    type:'number', label:'Audio Buffer',       ph:'50',    unit:'ms', desc:'Audio buffer size for playback', cls:'inp-sm', adv:true },
+        { id:'audio-output-buffer', flag:'--audio-output-buffer',             type:'number', label:'Output Buffer',      ph:'5',     unit:'ms', desc:'Audio output buffer size', cls:'inp-sm', adv:true },
+        { id:'no-audio-playback',   flag:'--no-audio-playback',               type:'flag',   label:'No Audio Playback',  desc:'Forward audio without local playback', adv:true },
+        { id:'require-audio',       flag:'--require-audio',                   type:'flag',   label:'Require Audio',      desc:'Fail immediately if audio capture is unavailable', adv:true },
+        { id:'audio-encoder',       flag:'--audio-encoder',                   type:'text',   label:'Audio Encoder',      ph:'...',   desc:'Specific audio encoder', adv:true },
+      ]
+    },
+    {
+      id: 'recording', icon: '⏺', title: 'Recording',
+      desc: 'Save video and audio to a file', open: false,
+      options: [
+        { id:'record',              flag:'--record',            short:'-r', type:'text',   label:'Output File',        ph:'recording.mp4',  desc:'Record to file (supports .mp4, .mkv, .opus, .flac, .wav)', cls:'inp-lg' },
+        { id:'record-format',       flag:'--record-format',                  type:'select', label:'Format',             opts:['','mp4','mkv','opus','flac','wav'], lbls:['Auto (from filename)','MP4','MKV','Opus','FLAC','WAV'], desc:'Explicitly set container format' },
+        { id:'time-limit',          flag:'--time-limit',                     type:'number', label:'Time Limit',         ph:'60',    unit:'s', desc:'Stop after N seconds', cls:'inp-sm' },
+        { id:'no-playback',         flag:'--no-playback',                    type:'flag',   label:'No Playback',        desc:'Record without displaying on screen' },
+        { id:'record-orientation',  flag:'--record-orientation',             type:'select', label:'Record Orientation', opts:['','0','90','180','270'], lbls:['Default','0°','90°','180°','270°'], desc:'Orientation applied in the recording', adv:true },
+      ]
+    },
+    {
+      id: 'window', icon: '🪟', title: 'Window',
+      desc: 'Window position, size, and decoration', open: false,
+      options: [
+        { id:'fullscreen',          flag:'--fullscreen',        short:'-f', type:'flag',   label:'Fullscreen',         desc:'Start in fullscreen mode' },
+        { id:'always-on-top',       flag:'--always-on-top',                  type:'flag',   label:'Always on Top',      desc:'Keep window above all other windows' },
+        { id:'window-borderless',   flag:'--window-borderless',              type:'flag',   label:'Borderless',         desc:'Disable window title bar and borders' },
+        { id:'no-window',           flag:'--no-window',                      type:'flag',   label:'No Window',          desc:'Run without displaying a window (e.g. for recording only)' },
+        { id:'window-title',        flag:'--window-title',                   type:'text',   label:'Window Title',       ph:'My Device', desc:'Set a custom window title' },
+        { id:'disable-screensaver', flag:'--disable-screensaver',            type:'flag',   label:'Disable Screensaver', desc:'Prevent host screensaver while mirroring', adv:true },
+        { id:'window-x',            flag:'--window-x',                       type:'number', label:'Window X',           ph:'0',  unit:'px', desc:'Initial window X position', cls:'inp-sm', adv:true },
+        { id:'window-y',            flag:'--window-y',                       type:'number', label:'Window Y',           ph:'0',  unit:'px', desc:'Initial window Y position', cls:'inp-sm', adv:true },
+        { id:'window-width',        flag:'--window-width',                   type:'number', label:'Window Width',       ph:'800',unit:'px', desc:'Initial window width', cls:'inp-sm', adv:true },
+        { id:'window-height',       flag:'--window-height',                  type:'number', label:'Window Height',      ph:'600',unit:'px', desc:'Initial window height', cls:'inp-sm', adv:true },
+      ]
+    },
+    {
+      id: 'device', icon: '📱', title: 'Device',
+      desc: 'Power, screen, touches, and app management', open: false,
+      options: [
+        { id:'stay-awake',          flag:'--stay-awake',        short:'-w', type:'flag',   label:'Stay Awake',         desc:'Keep device awake while plugged in' },
+        { id:'turn-screen-off',     flag:'--turn-screen-off',   short:'-S', type:'flag',   label:'Turn Screen Off',    desc:'Turn device screen off when mirroring starts' },
+        { id:'show-touches',        flag:'--show-touches',      short:'-t', type:'flag',   label:'Show Touches',       desc:'Show visual touch indicators on the device screen' },
+        { id:'power-off-on-close',  flag:'--power-off-on-close',            type:'flag',   label:'Power Off on Close', desc:'Turn device screen off when scrcpy exits' },
+        { id:'no-control',          flag:'--no-control',                    type:'flag',   label:'No Control',         desc:'Mirror only — disable all input forwarding' },
+        { id:'screen-off-timeout',  flag:'--screen-off-timeout',            type:'number', label:'Screen Off Timeout', ph:'300', unit:'s', desc:'Auto-off delay for device screen (0 = default)', cls:'inp-sm', adv:true },
+        { id:'no-power-on',         flag:'--no-power-on',                   type:'flag',   label:'No Power On',        desc:"Don't wake the device on startup", adv:true },
+        { id:'start-app',           flag:'--start-app',                     type:'text',   label:'Start App',          ph:'com.example.app', desc:"Launch app on start (prefix + to force-stop, ? for name search, e.g. +?firefox)", adv:true, cls:'inp-lg' },
+      ]
+    },
+    {
+      id: 'input', icon: '⌨️', title: 'Input',
+      desc: 'Keyboard, mouse, gamepad, and OTG modes', open: false,
+      options: [
+        { id:'keyboard',            flag:'--keyboard',                        type:'select', label:'Keyboard Mode',      opts:['','sdk','uhid','aoa','disabled'], lbls:['Default (SDK)','SDK','UHID (HID kernel)','AOA (USB)','Disabled'], desc:'Keyboard input injection mode' },
+        { id:'mouse',               flag:'--mouse',                           type:'select', label:'Mouse Mode',         opts:['','sdk','uhid','aoa','disabled'], lbls:['Default (SDK)','SDK','UHID (HID kernel)','AOA (USB)','Disabled'], desc:'Mouse input injection mode' },
+        { id:'gamepad',             flag:'--gamepad',                         type:'seg',    label:'Gamepad Mode',       opts:['','disabled','uhid','aoa'], lbls:['Default','Off','UHID','AOA'], desc:'Gamepad input mode' },
+        { id:'otg',                 flag:'--otg',                             type:'flag',   label:'OTG Mode',           desc:'Physical keyboard/mouse via USB OTG — no ADB needed (implies UHID keyboard+mouse, no video/audio)' },
+        { id:'shortcut-mod',        flag:'--shortcut-mod',                    type:'text',   label:'Shortcut Modifier',  ph:'lalt,lsuper', desc:'Modifier key(s) for scrcpy shortcuts', adv:true },
+        { id:'prefer-text',         flag:'--prefer-text',                     type:'flag',   label:'Prefer Text',        desc:'Inject letters as text events (better for non-Latin layouts)', adv:true },
+        { id:'raw-key-events',      flag:'--raw-key-events',                  type:'flag',   label:'Raw Key Events',     desc:'Always inject raw key events even for text', adv:true },
+        { id:'no-key-repeat',       flag:'--no-key-repeat',                   type:'flag',   label:'No Key Repeat',      desc:'Avoid forwarding repeated key events when held down', adv:true },
+        { id:'no-mouse-hover',      flag:'--no-mouse-hover',                  type:'flag',   label:'No Mouse Hover',     desc:'Disable mouse motion/hover events', adv:true },
+        { id:'mouse-bind',          flag:'--mouse-bind',                      type:'text',   label:'Mouse Bindings',     ph:'bhsn:++++', desc:'Configure right/middle/4th/5th button actions (b=BACK,h=HOME,s=APP_SWITCH,n=NOTIF,+=forward,-=ignore)', adv:true, cls:'inp-lg' },
+      ]
+    },
+    {
+      id: 'camera', icon: '📷', title: 'Camera',
+      desc: 'Camera source settings (set Video Source → Camera first)', open: false,
+      options: [
+        { id:'camera-facing',       flag:'--camera-facing',                   type:'seg',    label:'Camera Facing',      opts:['','front','back','external'], lbls:['Default','Front','Back','External'], desc:'Select camera by facing direction' },
+        { id:'camera-id',           flag:'--camera-id',                       type:'number', label:'Camera ID',          ph:'0',  desc:'Select camera by numeric ID', cls:'inp-sm' },
+        { id:'camera-fps',          flag:'--camera-fps',                      type:'number', label:'Camera FPS',         ph:'30', desc:'Camera capture frame rate', cls:'inp-sm' },
+        { id:'camera-size',         flag:'--camera-size',                     type:'text',   label:'Camera Size',        ph:'1920x1080', desc:'Explicit camera resolution (WIDTHxHEIGHT)' },
+        { id:'camera-ar',           flag:'--camera-ar',                       type:'text',   label:'Aspect Ratio',       ph:'16:9', desc:'Select camera size by aspect ratio (num:den, value, or "sensor")', adv:true },
+        { id:'camera-high-speed',   flag:'--camera-high-speed',               type:'flag',   label:'High Speed Mode',    desc:'Enable high-speed capture (120/240 fps)', adv:true },
+      ]
+    },
+    {
+      id: 'advanced', icon: '⚙️', title: 'Advanced',
+      desc: 'Virtual display and miscellaneous options', open: false,
+      options: [
+        { id:'new-display',              flag:'--new-display',              type:'text',   label:'Virtual Display',       ph:'1920x1080/420', desc:'Mirror a new virtual display (WIDTHxHEIGHT/DPI), e.g. --new-display=1920x1080', cls:'inp-lg' },
+        { id:'no-vd-system-decorations', flag:'--no-vd-system-decorations', type:'flag',   label:'No VD Decorations',     desc:'Disable system decorations on virtual display' },
+        { id:'no-vd-destroy-content',    flag:'--no-vd-destroy-content',    type:'flag',   label:'Preserve VD Content',   desc:'Move apps to main display instead of destroying them on close' },
+        { id:'display-ime-policy',       flag:'--display-ime-policy',       type:'seg',    label:'IME Policy',            opts:['','default','local'], lbls:['Default','Default','Local'], desc:'Keyboard IME policy for virtual display' },
+      ]
+    },
+  ];
+
+  const PRESETS = [
+    { id:'basic',       icon:'📱', name:'Basic Mirror',   desc:'Simple screen mirror',      state:{} },
+    { id:'low-latency', icon:'⚡', name:'Low Latency',    desc:'Optimised for gaming',       state:{ 'video-codec':'h264', 'max-fps':'60', 'video-bit-rate':'4M', 'keyboard':'uhid', 'mouse':'uhid' } },
+    { id:'hi-quality',  icon:'✨', name:'High Quality',   desc:'H.265 + FLAC, buffered',     state:{ 'video-codec':'h265', 'video-bit-rate':'20M', 'max-fps':'120', 'video-buffer':'200', 'audio-codec':'flac', 'audio-buffer':'200' } },
+    { id:'record',      icon:'⏺', name:'Record Screen',  desc:'Record to MP4 file',         state:{ 'record':'recording.mp4', 'no-playback':true } },
+    { id:'screen-off',  icon:'🌙', name:'Screen Off',     desc:'Mirror with screen off',     state:{ 'turn-screen-off':true, 'stay-awake':true } },
+    { id:'wireless',    icon:'📡', name:'Wireless',       desc:'Wi-Fi TCP/IP connect',       state:{ 'select-tcpip':true } },
+    { id:'camera',      icon:'📷', name:'Front Camera',   desc:'Mirror front camera',        state:{ 'video-source':'camera', 'camera-facing':'front', 'no-audio':true } },
+    { id:'game',        icon:'🎮', name:'Game Mode',      desc:'HID keyboard + mouse',       state:{ 'keyboard':'uhid', 'mouse':'uhid', 'gamepad':'uhid', 'stay-awake':true } },
+  ];
+
+  // ══════════════════════════════════════════════════════
+  //  MUTUAL EXCLUSION GROUPS
+  //  Selecting any option in a group clears the others.
+  // ══════════════════════════════════════════════════════
+
+  const MUTEX_GROUPS = [
+    // scrcpy error: "At most one device selector option may be passed"
+    ['serial', 'select-usb', 'select-tcpip', 'tcpip'],
+    // camera-id and camera-facing are mutually exclusive
+    ['camera-id', 'camera-facing'],
+    // camera-size and camera-ar are mutually exclusive
+    ['camera-size', 'camera-ar'],
+  ];
+
+  // ══════════════════════════════════════════════════════
+  //  CONFLICT RULES  (non-blocking warnings)
+  // ══════════════════════════════════════════════════════
+
+  const CONFLICT_RULES = [
+    {
+      check: s => s['no-video'] === true &&
+        ['video-codec','max-size','video-bit-rate','max-fps','video-encoder',
+         'crop','display-id','orientation','angle','video-buffer','v4l2-sink'].some(k => s[k] && s[k] !== ''),
+      msg: '--no-video is set — video encoding/display options will be ignored',
+    },
+    {
+      check: s => s['no-audio'] === true &&
+        ['audio-codec','audio-bit-rate','audio-source','audio-encoder',
+         'audio-buffer','audio-output-buffer'].some(k => s[k] && s[k] !== ''),
+      msg: '--no-audio is set — audio options will be ignored',
+    },
+    {
+      check: s => s['otg'] === true && (s['keyboard'] || s['mouse']),
+      msg: '--otg implies keyboard=aoa and mouse=aoa; explicit keyboard/mouse values will be overridden',
+    },
+    {
+      check: s => s['otg'] === true &&
+        ['video-codec','max-size','video-bit-rate','max-fps'].some(k => s[k] && s[k] !== ''),
+      msg: '--otg disables video — video options will be ignored',
+    },
+    {
+      check: s => s['no-playback'] === true && !s['record'],
+      msg: '--no-playback without --record: nothing will be displayed or saved',
+    },
+    {
+      check: s => s['video-source'] === 'camera' &&
+        ['display-id','crop'].some(k => s[k] && s[k] !== ''),
+      msg: '--video-source=camera: --display-id and --crop are for display source only',
+    },
+    {
+      check: s => (s['camera-id'] || s['camera-facing'] || s['camera-size'] || s['camera-fps']) &&
+        s['video-source'] !== 'camera',
+      msg: 'Camera options are set but Video Source is not set to Camera — they will have no effect',
+    },
+    {
+      check: s => s['select-usb'] === true && s['select-tcpip'] === true,
+      msg: '--select-usb and --select-tcpip cannot be used together',
+    },
+  ];
+
+  // ══════════════════════════════════════════════════════
+  //  STATE
+  // ══════════════════════════════════════════════════════
+
+  let S = {};            // option id → value (string | boolean)
+  let activePreset = ''; // currently selected preset id
+
+  // ══════════════════════════════════════════════════════
+  //  STORAGE
+  // ══════════════════════════════════════════════════════
+
+  const LS_STATE    = 'scrcpy-gen-state';
+  const LS_SECTIONS = 'scrcpy-gen-sections';
+
+  function saveState() {
+    try { localStorage.setItem(LS_STATE, JSON.stringify(S)); } catch(e){}
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(LS_STATE);
+      if (raw) S = JSON.parse(raw);
+    } catch(e) { S = {}; }
+  }
+
+  function saveSections() {
+    const map = {};
+    SECTIONS.forEach(sec => {
+      const el = document.getElementById('sc-' + sec.id);
+      if (el) map[sec.id] = !el.classList.contains('hidden');
+    });
+    try { localStorage.setItem(LS_SECTIONS, JSON.stringify(map)); } catch(e){}
+  }
+
+  function loadSectionOpenState() {
+    try {
+      const raw = localStorage.getItem(LS_SECTIONS);
+      return raw ? JSON.parse(raw) : {};
+    } catch(e) { return {}; }
+  }
+
+  // ══════════════════════════════════════════════════════
+  //  HELPERS
+  // ══════════════════════════════════════════════════════
+
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+  function isActive(opt) {
+    const v = S[opt.id];
+    if (opt.type === 'flag') return v === true;
+    return v !== undefined && v !== null && v !== '';
+  }
+
+  function activeCount(section) {
+    return section.options.filter(isActive).length;
+  }
+
+  // ══════════════════════════════════════════════════════
+  //  COMMAND GENERATION
+  // ══════════════════════════════════════════════════════
+
+  function buildParts() {
+    const parts = ['scrcpy'];
+    for (const sec of SECTIONS) {
+      for (const opt of sec.options) {
+        if (!isActive(opt)) continue;
+        if (opt.type === 'flag') {
+          parts.push(opt.flag);
+        } else {
+          parts.push(opt.flag + '=' + S[opt.id]);
+        }
+      }
+    }
+    return parts;
+  }
+
+  function renderCmd() {
+    const parts  = buildParts();
+    const wrap   = document.getElementById('wrap-chk').checked;
+    const codeEl = document.getElementById('cmd-code');
+    const charEl = document.getElementById('cmd-chars');
+
+    const toks = parts.map((p, i) => {
+      if (i === 0) return `<span class="tok-bin">${esc(p)}</span>`;
+      const eq = p.indexOf('=');
+      if (eq > -1) {
+        return `<span class="tok-flag">${esc(p.slice(0,eq))}</span><span class="tok-eq">=</span><span class="tok-val">${esc(p.slice(eq+1))}</span>`;
+      }
+      return `<span class="tok-flag">${esc(p)}</span>`;
+    });
+
+    const cont = `<span class="tok-cont"> \\</span>\n  `;
+    codeEl.innerHTML = wrap && parts.length > 1
+      ? toks[0] + cont + toks.slice(1).join(cont)
+      : toks.join(' ');
+
+    const plain = parts.join(' ');
+    charEl.textContent = plain.length + ' chars';
+
+    // Conflict warnings
+    const warnings = checkConflicts();
+    const conflEl  = document.getElementById('conflicts');
+    if (conflEl) {
+      if (warnings.length === 0) {
+        conflEl.style.display = 'none';
+        conflEl.innerHTML = '';
+      } else {
+        conflEl.style.display = 'flex';
+        conflEl.innerHTML = warnings.map(w =>
+          `<div class="warn-pill"><span class="wi">⚠️</span><span>${esc(w)}</span></div>`
+        ).join('');
+      }
+    }
+  }
+
+  // ══════════════════════════════════════════════════════
+  //  UI — CONTROL RENDERING
+  // ══════════════════════════════════════════════════════
+
+  function renderControl(opt) {
+    const v = S[opt.id];
+
+    if (opt.type === 'flag') {
+      return `
+        <label class="toggle" aria-label="${opt.label}">
+          <input type="checkbox" id="i-${opt.id}" ${v===true?'checked':''} onchange="setFlag('${opt.id}',this.checked)"/>
+          <div class="track"><div class="thumb"></div></div>
+        </label>`;
+    }
+
+    if (opt.type === 'seg') {
+      const btns = opt.opts.map((o,i) => {
+        const active = (v||'') === o ? 'on' : '';
+        return `<button class="seg ${active}" data-seg="${opt.id}" data-val="${esc(o)}" onclick="setSeg('${opt.id}','${esc(o)}')">${opt.lbls[i]}</button>`;
+      }).join('');
+      return `<div class="segs" id="segs-${opt.id}">${btns}</div>`;
+    }
+
+    if (opt.type === 'select') {
+      const opts = opt.opts.map((o,i) =>
+        `<option value="${esc(o)}" ${(v||'')=== o?'selected':''}>${opt.lbls[i]}</option>`
+      ).join('');
+      return `<select class="sel" id="i-${opt.id}" onchange="setVal('${opt.id}',this.value)">${opts}</select>`;
+    }
+
+    // text / number
+    const cls = 'inp ' + (opt.cls||'');
+    const suffix = opt.unit ? `<span style="font-size:11px;color:var(--dim);margin-left:4px;">${opt.unit}</span>` : '';
+    return `
+      <div class="flex items-center">
+        <input class="${cls}" type="${opt.type==='number'?'number':'text'}"
+          id="i-${opt.id}" value="${esc(v||'')}" placeholder="${esc(opt.ph||'')}"
+          oninput="setVal('${opt.id}',this.value)" />
+        ${suffix}
+      </div>`;
+  }
+
+  function renderOption(opt) {
+    const active = isActive(opt) ? 'lit' : '';
+    const flagBadge = opt.short
+      ? `<span class="opt-flag">${opt.flag} / ${opt.short}</span>`
+      : `<span class="opt-flag">${opt.flag}</span>`;
+    return `
+      <div class="opt ${active}" id="row-${opt.id}">
+        <div>
+          <div class="flex items-center flex-wrap gap-1">
+            <span class="opt-name">${opt.label}</span>${flagBadge}
+          </div>
+          <div class="opt-desc">${opt.desc}</div>
+        </div>
+        <div>${renderControl(opt)}</div>
+      </div>`;
+  }
+
+  function renderSection(sec, openMap) {
+    const isOpen = openMap[sec.id] !== undefined ? openMap[sec.id] : sec.open;
+    const count  = activeCount(sec);
+    const main = sec.options.filter(o => !o.adv);
+    const adv  = sec.options.filter(o => o.adv);
+    const hasAdv = adv.length > 0;
+
+    return `
+      <div class="card ${count?'has-active':''}" id="card-${sec.id}">
+        <div class="card-head" onclick="toggleSec('${sec.id}')">
+          <span style="font-size:18px">${sec.icon}</span>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span style="font-size:14px;font-weight:600;">${sec.title}</span>
+              ${count ? `<span class="badge" id="badge-${sec.id}">${count} active</span>` : `<span class="badge" id="badge-${sec.id}" style="display:none">0 active</span>`}
+            </div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:1px;">${sec.desc}</div>
+          </div>
+          <svg class="chevron ${isOpen?'open':''}" id="chev-${sec.id}" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+          </svg>
+        </div>
+        <div id="sc-${sec.id}" ${isOpen?'':'class="hidden"'}>
+          ${main.map(renderOption).join('')}
+          ${hasAdv ? `
+            <div class="adv-link" id="advlnk-${sec.id}" onclick="toggleAdv('${sec.id}')">
+              ▸ Show ${adv.length} advanced option${adv.length>1?'s':''}
+            </div>
+            <div id="adv-${sec.id}" class="hidden">
+              ${adv.map(renderOption).join('')}
+            </div>
+          ` : ''}
+        </div>
+      </div>`;
+  }
+
+  function renderPresets() {
+    const el = document.getElementById('presets');
+    el.innerHTML = PRESETS.map(p => `
+      <button class="preset ${activePreset===p.id?'on':''}" id="preset-${p.id}" onclick="applyPreset('${p.id}')">
+        <div style="font-size:18px;margin-bottom:3px;">${p.icon}</div>
+        <div style="font-size:12px;font-weight:600;color:var(--text);">${p.name}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">${p.desc}</div>
+      </button>`).join('');
+  }
+
+  function renderAll() {
+    const openMap = loadSectionOpenState();
+    document.getElementById('sections').innerHTML =
+      SECTIONS.map(sec => renderSection(sec, openMap)).join('');
+    renderPresets();
+    renderCmd();
+  }
+
+  // ══════════════════════════════════════════════════════
+  //  STATE SETTERS
+  // ══════════════════════════════════════════════════════
+
+  // Clear one option's state and DOM without triggering full onChange
+  function clearOption(id) {
+    let opt;
+    for (const sec of SECTIONS) { opt = sec.options.find(o => o.id === id); if (opt) break; }
+    if (!opt) return;
+
+    S[id] = opt.type === 'flag' ? undefined : '';
+
+    if (opt.type === 'flag') {
+      const cb = document.getElementById('i-' + id);
+      if (cb) cb.checked = false;
+    } else if (opt.type === 'seg') {
+      document.querySelectorAll(`[data-seg="${id}"]`).forEach(b => b.classList.remove('on'));
+    } else if (opt.type === 'select') {
+      const sel = document.getElementById('i-' + id);
+      if (sel) sel.value = '';
+    } else {
+      const inp = document.getElementById('i-' + id);
+      if (inp) inp.value = '';
+    }
+
+    const row = document.getElementById('row-' + id);
+    if (row) row.classList.remove('lit');
+
+    const sec = SECTIONS.find(s => s.options.find(o => o.id === id));
+    if (sec) updateBadge(sec);
+  }
+
+  // Clear all sibling options in the same mutex group (called after setting a value)
+  function applyMutex(changedId) {
+    const v = S[changedId];
+    const active = v !== undefined && v !== null && v !== '' && v !== false;
+    if (!active) return;
+    for (const group of MUTEX_GROUPS) {
+      if (!group.includes(changedId)) continue;
+      for (const id of group) {
+        if (id !== changedId) clearOption(id);
+      }
+    }
+  }
+
+  // Return array of warning message strings for current state
+  function checkConflicts() {
+    return CONFLICT_RULES.filter(r => r.check(S)).map(r => r.msg);
+  }
+
+  function onChange(id) {
+    // enforce mutual exclusion
+    applyMutex(id);
+
+    // update row highlight
+    const sec  = SECTIONS.find(s => s.options.find(o => o.id === id));
+    if (sec) {
+      const opt = sec.options.find(o => o.id === id);
+      const row = document.getElementById('row-' + id);
+      if (row) row.classList.toggle('lit', isActive(opt));
+      updateBadge(sec);
+    }
+    // deselect preset if state no longer matches
+    if (activePreset) {
+      const p = PRESETS.find(p2 => p2.id === activePreset);
+      if (p && !stateMatchesPreset(p)) {
+        activePreset = '';
+        updatePresetButtons();
+      }
+    }
+    renderCmd();
+    saveState();
+  }
+
+  function setFlag(id, val) {
+    S[id] = val ? true : undefined;
+    onChange(id);
+  }
+
+  function setSeg(id, val) {
+    S[id] = S[id] === val ? '' : val;
+    // update button states
+    document.querySelectorAll(`[data-seg="${id}"]`).forEach(btn => {
+      btn.classList.toggle('on', btn.dataset.val === S[id]);
+    });
+    onChange(id);
+  }
+
+  function setVal(id, val) {
+    S[id] = val;
+    onChange(id);
+  }
+
+  // ══════════════════════════════════════════════════════
+  //  UI UPDATES
+  // ══════════════════════════════════════════════════════
+
+  function updateBadge(sec) {
+    const count = activeCount(sec);
+    const badge = document.getElementById('badge-' + sec.id);
+    const card  = document.getElementById('card-' + sec.id);
+    if (badge) {
+      badge.textContent = count + ' active';
+      badge.style.display = count ? '' : 'none';
+    }
+    if (card) card.classList.toggle('has-active', count > 0);
+  }
+
+  function updatePresetButtons() {
+    PRESETS.forEach(p => {
+      const el = document.getElementById('preset-' + p.id);
+      if (el) el.classList.toggle('on', activePreset === p.id);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════
+  //  SECTION TOGGLE
+  // ══════════════════════════════════════════════════════
+
+  function toggleSec(id) {
+    const sc   = document.getElementById('sc-' + id);
+    const chev = document.getElementById('chev-' + id);
+    sc.classList.toggle('hidden');
+    chev.classList.toggle('open', !sc.classList.contains('hidden'));
+    saveSections();
+  }
+
+  function toggleAdv(id) {
+    const adv = document.getElementById('adv-' + id);
+    const lnk = document.getElementById('advlnk-' + id);
+    const sec = SECTIONS.find(s => s.id === id);
+    const advCount = sec ? sec.options.filter(o=>o.adv).length : 0;
+    adv.classList.toggle('hidden');
+    const hidden = adv.classList.contains('hidden');
+    lnk.textContent = hidden
+      ? `▸ Show ${advCount} advanced option${advCount>1?'s':''}`
+      : `▴ Hide advanced options`;
+  }
+
+  // ══════════════════════════════════════════════════════
+  //  PRESETS
+  // ══════════════════════════════════════════════════════
+
+  function stateMatchesPreset(preset) {
+    const pKeys = Object.keys(preset.state).filter(k => {
+      const v = preset.state[k]; return v !== '' && v !== false && v !== undefined;
+    });
+    const sKeys = Object.keys(S).filter(k => {
+      const v = S[k]; return v !== '' && v !== false && v !== undefined;
+    });
+    if (pKeys.length !== sKeys.length) return false;
+    return pKeys.every(k => S[k] === preset.state[k]);
+  }
+
+  function applyPreset(id) {
+    const p = PRESETS.find(p2 => p2.id === id);
+    if (!p) return;
+    S = { ...p.state };
+    activePreset = id;
+    renderAll();
+  }
+
+  // ══════════════════════════════════════════════════════
+  //  COPY & RESET
+  // ══════════════════════════════════════════════════════
+
+  function copyCmd() {
+    const parts = buildParts();
+    const plain = parts.join(' ');
+    const btn   = document.getElementById('copybtn');
+    navigator.clipboard.writeText(plain).then(() => {
+      btn.textContent = '✓ Copied!';
+      btn.classList.add('ok');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('ok'); }, 2000);
+    }).catch(() => {
+      // fallback
+      const ta = document.createElement('textarea');
+      ta.value = plain; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch(e){}
+      document.body.removeChild(ta);
+      btn.textContent = '✓ Copied!';
+      btn.classList.add('ok');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('ok'); }, 2000);
+    });
+  }
+
+  function resetAll() {
+    if (!confirm('Reset all options to defaults?')) return;
+    S = {};
+    activePreset = '';
+    renderAll();
+    saveState();
+  }
+
+  // ══════════════════════════════════════════════════════
+  //  INIT
+  // ══════════════════════════════════════════════════════
+
+  loadState();
+  renderAll();
+
+  // match preset on load
+  PRESETS.forEach(p => {
+    if (stateMatchesPreset(p)) activePreset = p.id;
+  });
+  updatePresetButtons();
+  </script>
+</body>
+</html>
